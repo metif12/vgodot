@@ -17,7 +17,7 @@ Last updated: 2026-11-29. Scope decision: **all ideas, including COULD items, ar
 | 0 | Spikes, pinned fork, module rename, `vgodot init`, license preservation | Upstream example runs; scaffold works; spikes answered | 2 weeks | mostly done (see findings) |
 | 1 | `unify/`: attributes consumed by both script and native-class modes | The same `@[godot.NodeClass('Area2D')]` works in both modes | 3 weeks | scaffold created; integration pending |
 | 2 | `reflect/`, three call paths, multi-version hash tables | One `.so` works on 4.5/4.6/4.7 | 4 weeks | prototype created; FFI wiring pending |
-| 3 | `classapi/` + `safety/`: registration, virtuals, signals, props, guards | Freed-object call errors instead of crashing; signals in Inspector | 4 weeks | `classapi/` and `safety/` scaffolds created; FFI wiring pending |
+| 3 | `classapi/` + `safety/`: registration, virtuals, signals, props, guards | Freed-object call errors instead of crashing; signals in Inspector | 4 weeks | native class + virtual dispatch verified in Godot runtime; signals/props still pending |
 | 4 | `migrate/`, `build.lock`, CI with ownership/regeneration/no-op/headless Godot, Windows + macOS | CI green on 3 platforms x 3 Godot versions | 4 weeks | `migrate/`, lockfile and workflow added; validation pending |
 | 5 | Debugger (if S3 positive), generated docs, release | A demo game runs in both modes | 2-3 weeks | not started |
 
@@ -35,6 +35,7 @@ Last updated: 2026-11-29. Scope decision: **all ideas, including COULD items, ar
 - Headless integration scaffold exists; `godot --script res://smoke.gd` exits 0.
 - Cold-editor crash (0xC0000005, [issue #8](https://github.com/metif12/vgodot/issues/8)) was traced to `is_exposed: 1` on the four internal host classes. Setting them internal makes a cold `--editor --quit` exit 0; proper `CreationInfo6` exposure remains future work.
 - **Full suite after the fix: 25 passed / 25 total** (commit `8fc165b`).
+- Phase 3 verified in a real engine: `smoke_native.gd` passes (`VGodotDemo` instantiated from ClassDB), and a cold editor start still exits 0 after making ClassDB exposure editor-aware. Commit `375725a`.
 
 Total estimate: 5-6 months full-time. Feature flags (`-d vgodot_reflect_table`, `-d vgodot_migrate`, ...) keep unfinished pieces isolated.
 
