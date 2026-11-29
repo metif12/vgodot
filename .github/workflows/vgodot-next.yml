@@ -104,6 +104,20 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      - name: Setup V
+        uses: ./.github/actions/setup-v
+        with:
+          v-commit: fda4e4b
+
+      - name: Build host library with clang
+        shell: bash
+        run: |
+          set -e
+          mkdir -p test/godot_project/lib
+          v -cc clang -shared -enable-globals -d godot_4_7 \
+            -o test/godot_project/lib/libvgodot.so .
+          test -s test/godot_project/lib/libvgodot.so
+
       - name: Setup Godot ${{ matrix.godot }}
         uses: ./.github/actions/setup-godot
         with:
@@ -117,12 +131,29 @@ jobs:
           test -s extension_api.json
           echo "extension_api.json is $(wc -c < extension_api.json) bytes"
 
-      - name: Headless test project exits successfully
+      - name: Headless test project exits successfully (with log)
         shell: bash
         run: |
           set +e
-          godot --headless --path test/godot_project --quit
+          godot --headless --path test/godot_project --editor --quit \
+            > godot_headless.log 2>&1
           status=$?
           set -e
           echo "godot exit code: $status"
+          cat godot_headless.log
           test "$status" -eq 0
+          # The V host writes its own trail when godot_v_init reached scene init.
+          grep -F "godot-v: logging active" test/godot_project/godot_v.log
+
+      - name: GDScript smoke test
+        shell: bash
+        run: |
+          set +e
+          godot --headless --path test/godot_project \
+            --script res://smoke.gd > godot_smoke.log 2>&1
+          status=$?
+          set -e
+          echo "godot --script exit code: $status"
+          cat godot_smoke.log
+          test "$status" -eq 0
+          grep -F "VGODOT_SMOKE PASS" godot_smoke.log

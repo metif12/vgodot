@@ -12,6 +12,8 @@ extension/_*.v
 *.dylib
 *.dll
 bin/
+!test/godot_project/bin/
+!test/godot_project/bin/build_and_copy.vsh
 
 ### VS Code ###
 .vscode/
