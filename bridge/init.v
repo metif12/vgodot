@@ -39,6 +39,9 @@ fn initialize_level(_userdata voidptr, level u32) {
 	godot_host.api.resource_saver = singleton('ResourceSaver')
 	setup_project_log()
 	register_classes()
+	$if vgodot_demo_class ? {
+		register_native_class[VGodotDemo]('VGodotDemo', 'Node')
+	}
 	godot_host.api.language = construct_class(kind_language)
 	godot_host.api.loader = construct_class(kind_loader)
 	godot_host.api.saver = construct_class(kind_saver)

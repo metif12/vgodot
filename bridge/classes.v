@@ -71,12 +71,13 @@ fn find_method(list []MethodSlot, key u64) voidptr {
 fn register_host_class(class_name string, parent string, kind int) {
 	name := string_name(class_name)
 	parent_name := string_name(parent)
-	// These four host classes (VLanguage/VScript/VScriptLoader/VScriptSaver)
-	// are implementation details of the script language. Exposing them in
-	// ClassDB crashes Godot 4.7.2 on a cold editor start (issue #8), so keep
-	// them internal until a full GDExtensionClassCreationInfo6 path exists.
+	// Exposing these host classes during a cold editor start crashes Godot
+	// 4.7.2 (issue #8). In the editor keep them internal; in a game/runtime
+	// process they must stay exposed so register_script_language and the
+	// resource loader/saver can instantiate them.
+	expose := if editor_open() { 0 } else { 1 }
 	info := ClassInfo{
-		is_exposed:                  0
+		is_exposed:                  expose
 		create_instance_func:        voidptr(create_instance)
 		free_instance_func:          voidptr(free_instance)
 		get_virtual_call_data_func:  voidptr(virtual_data)

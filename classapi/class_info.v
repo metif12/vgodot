@@ -58,7 +58,11 @@ pub fn new_class_info(class_name string, base_name string) &NativeClassInfo {
 			class_name: class_name
 			base_name:  base_name
 			creation:   GDExtensionClassCreationInfo2{
-				is_exposed: 1
+				// A cold Godot 4.7.2 editor crashes while first-scanning an
+				// exposed extension class (same root cause as issue #8).
+				// Keep native classes internal in the editor; game/runtime
+				// processes expose them so GDScript can instantiate them.
+				is_exposed: if editor_open() { 0 } else { 1 }
 			}
 			virtuals:   map[string]voidptr{}
 		}
