@@ -3,6 +3,8 @@ dump-extension/
 extension_api.json
 gdextension_interface.json
 .godot/
+*.uid
+godot_v.log
 
 ### V ###
 extension/_*.v
