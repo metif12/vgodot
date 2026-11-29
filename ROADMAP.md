@@ -34,6 +34,7 @@ Last updated: 2026-11-29. Scope decision: **all ideas, including COULD items, ar
 - Phase 2 added `reflect/ffi.v` (typed/dynamic/vararg calls) and `reflect/api_table_data.v` with real method hashes from Godot 4.5.2 (15889 rows), 4.6.3 (16349) and 4.7.2 (16822).
 - Headless integration scaffold exists; `godot --script res://smoke.gd` exits 0.
 - Cold-editor crash (0xC0000005, [issue #8](https://github.com/metif12/vgodot/issues/8)) was traced to `is_exposed: 1` on the four internal host classes. Setting them internal makes a cold `--editor --quit` exit 0; proper `CreationInfo6` exposure remains future work.
+- **Full suite after the fix: 25 passed / 25 total** (commit `8fc165b`).
 
 Total estimate: 5-6 months full-time. Feature flags (`-d vgodot_reflect_table`, `-d vgodot_migrate`, ...) keep unfinished pieces isolated.
 

@@ -2,7 +2,7 @@
 
 V bindings for Godot 4.5+, forked from [asyncbtd/godot-v](https://github.com/asyncbtd/godot-v).
 
-**Status: Phase 2 in progress (pre-alpha). 25/25 tests pass on the pinned V 0.5.2 toolchain with clang. Still not production-ready.**
+**Status: Phase 2 complete (pre-alpha). 25/25 tests pass on the pinned V 0.5.2 toolchain with clang, and a cold Godot 4.7.2 editor start exits 0. Still not production-ready.**
 
 ## خلاصه
 
