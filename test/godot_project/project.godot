@@ -1,0 +1,8 @@
+; Engine configuration file for the vgodot headless integration test project.
+
+[application]
+config/name="vgodot integration tests"
+run/main_scene=""
+
+[rendering]
+renderer/rendering_method="gl_compatibility"

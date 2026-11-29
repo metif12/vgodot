@@ -1,0 +1,128 @@
+name: 'vgodot next'
+
+# Narrow companion to ci.yml: only the new CLI, the comptime drift guard and
+# the headless Godot integration skeleton. It deliberately does not repeat the
+# build/vet/license jobs from ci.yml.
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - 'cmd/vgodot/**'
+      - 'spikes/**'
+      - 'test/godot_project/**'
+      - '.github/actions/**'
+      - '.github/workflows/vgodot-next.yml'
+  pull_request:
+    paths:
+      - 'cmd/vgodot/**'
+      - 'spikes/**'
+      - 'test/godot_project/**'
+      - '.github/actions/**'
+      - '.github/workflows/vgodot-next.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vgodot-next-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Check ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v6
+
+      # The pinned setup-v composite action is bash/make based, so it is only
+      # usable on Ubuntu today. Full Windows/macOS support is Phase 4 per
+      # ROADMAP.md; the other matrix legs still prove the workflow is valid.
+      - name: Setup V (Ubuntu only)
+        if: runner.os == 'Linux'
+        uses: ./.github/actions/setup-v
+        with:
+          v-commit: fda4e4b
+
+      - name: Collect changed V files
+        id: changed
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -e
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            range="origin/${{ github.base_ref }}...HEAD"
+          else
+            base="${{ github.event.before }}"
+            if ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+              base="$(git rev-parse HEAD~1 2>/dev/null || git rev-parse HEAD)"
+            fi
+            range="$base..HEAD"
+          fi
+          git diff --name-only --diff-filter=ACMR "$range" -- '*.v' '*.vsh' > changed-v-files.txt
+          echo "count=$(wc -l < changed-v-files.txt)" >> "$GITHUB_OUTPUT"
+
+      - name: V fmt -verify on changed files
+        if: runner.os == 'Linux' && steps.changed.outputs.count != '0'
+        shell: bash
+        run: xargs -r -a changed-v-files.txt v fmt -verify
+
+      # Guard against compiler drift: the numeric codes documented in
+      # spikes/README.md must stay stable on the pinned V commit.
+      - name: Comptime spike guard
+        if: runner.os == 'Linux'
+        shell: bash
+        run: v run spikes/comptime_args/main.v
+
+      # Phase 3 adds class registration, signals and properties. Until then
+      # there is no V extension for Godot to load, so this stays disabled.
+      - name: Load generated extension in headless Godot (Phase 3)
+        if: false
+        shell: bash
+        run: godot --headless --path test/godot_project --quit
+
+      - name: Cross-platform placeholder (Phase 4)
+        if: runner.os != 'Linux'
+        shell: bash
+        run: echo "V toolchain bootstrap for ${{ runner.os }} lands in Phase 4 (ROADMAP.md)."
+
+  godot-integration:
+    name: Godot ${{ matrix.godot }} headless integration
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        godot: ['4.5', '4.6', '4.7']
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup Godot ${{ matrix.godot }}
+        uses: ./.github/actions/setup-godot
+        with:
+          godot-version: ${{ matrix.godot }}
+
+      - name: Dump extension API
+        shell: bash
+        run: |
+          set -e
+          godot --headless --quit --dump-extension-api-with-docs
+          test -s extension_api.json
+          echo "extension_api.json is $(wc -c < extension_api.json) bytes"
+
+      - name: Headless test project exits successfully
+        shell: bash
+        run: |
+          set +e
+          godot --headless --path test/godot_project --quit
+          status=$?
+          set -e
+          echo "godot exit code: $status"
+          test "$status" -eq 0

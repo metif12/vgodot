@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-module godot
+module vgodot
 
 // NodeClass is the native class of the node that carries this script.
 @[attribute]

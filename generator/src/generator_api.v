@@ -83,7 +83,7 @@ pub fn (mut g GeneratorAPI) run() ! {
 
 fn (g &GeneratorAPI) gen_bind_counts() ! {
 	os.write_file(g.file('_gen_bind_count.v'), "
-		|module godot
+		|module vgodot
 		|
 		|const class_bind_count = ${g.class_bind}
 		|const builtin_bind_count = ${g.builtin_bind}
@@ -172,7 +172,7 @@ fn (g &GeneratorAPI) coverage() Coverage {
 
 fn (g &GeneratorAPI) gen_structs() ! {
 	mut buf := strings.new_builder(1024)
-	buf.writeln('module godot')
+	buf.writeln('module vgodot')
 
 	for structure in g.api.native_structures {
 		structure_name := convert_type(structure.name)

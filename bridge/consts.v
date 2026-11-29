@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-module godot
+module vgodot
 
 const level_scene = u32(2)
 const level_editor = u32(3)

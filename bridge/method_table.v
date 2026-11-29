@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-module godot
+module vgodot
 
 fn write_stub(ret voidptr, kind int) {
 	if ret == unsafe { nil } {

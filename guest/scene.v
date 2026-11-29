@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-module godot
+module vgodot
 
 // instance_scene instantiates a packed scene.
 pub fn instance_scene(scene voidptr) Node {

@@ -75,7 +75,7 @@ fn write_emit(mut buf strings.Builder, class_name string, method_name string, ar
 // Generate signals for each class.
 fn (mut g GeneratorAPI) gen_signals() ! {
 	mut buf := strings.new_builder(1024)
-	buf.writeln('module godot')
+	buf.writeln('module vgodot')
 
 	mut sigs := map[string]bool{}
 	mut clauses := []string{}

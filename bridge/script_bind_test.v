@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-module godot
+module vgodot
 
 fn test_text_from_ptr_reads_cstring() {
 	assert text_from_ptr(unsafe { nil }, 0) == ''

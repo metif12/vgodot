@@ -1,148 +1,52 @@
-# Godot V
+# vgodot
 
-**V as a script language for Godot 4.5 and newer**
+V bindings for Godot 4.5+, forked from [asyncbtd/godot-v](https://github.com/asyncbtd/godot-v).
 
-<p>
-  <img alt="License" src="https://img.shields.io/badge/license-Apache%202.0-blue.svg" />
-  <img alt="Godot" src="https://img.shields.io/badge/engine-Godot%204.5%2B-478cbf.svg" />
-  <img alt="V" src="https://img.shields.io/badge/language-V-5d87bf.svg" />
-</p>
+**Status: Phase 0 (pre-alpha). Nothing here is production-ready yet.**
 
-- [How It Works](#how-it-works)
-- [Supported Versions](#supported-versions)
-- [Usage](#usage)
-- [Getting Started](#getting-started)
-- [License](#license)
-- [Contact Us](#contact-us)
+## خلاصه
 
-## How It Works
+پشتیبانی V در Godot رسمی نیست، ولی از طریق GDExtension قابل پیادهسازی است. این پروژه دو حالت را در یک ماژول واحد فراهم میکند:
 
-`libgodotv.so` is the `asyncbtd.godot` module. Godot loads it and calls `godot_v_init`. That registers V as a script language and opens the game library.
+1. **Script language** — فایل `.v` مثل GDScript به نود وصل میشود (از upstream به ارث رسیده).
+2. **Native class API** — کلاس V در ClassDB ثبت میشود و از GDScript قابل فراخوانی است (جدید، در دست ساخت).
 
-- The registration lives in `bridge/*.v`, in the same `godot` module as `godot.Node` and the `godot.NodeClass` and `godot.SignalOn` attributes.
-- Sources are split with `subdirs` in `v.mod`:
-  - `bridge`: GDExtension script language;
-  - `extension`: bindings and runtime.
+## What you get
 
-The game imports `asyncbtd.godot` and gets its attributes from that same module. It does not register the language a second time.
+- `bridge/` — the GDExtension `ScriptLanguage`, editor reload hooks, resource loader/saver, crash logging and GC-thread safety, inherited from upstream.
+- `extension/interface.v` — generated C interface types from `gdextension_interface.json`.
+- `guest/` — Variant conversion, dispatch, metadata and typed-array helpers.
+- `classapi/` (new) — native class registration, virtual methods, signals and exported properties.
+- `unify/` (new) — one set of V attributes consumed by both usage modes.
+- `reflect/` (new) — compact method/hash table with typed, dynamic and vararg call paths.
+- `safety/` (new) — `GodotRef[T]`, `Temp[T]`, validity guards and structured errors.
+- `migrate/` (new) — versioned script state with an optional `migrate()` hook.
+- `build.lock` — pinned V commit, Godot versions and generated-file hashes.
+- `cmd/vgodot` — project scaffolder (`v run cmd/vgodot init my-game`).
 
-## Supported Versions
+## Design
 
-Each column after `Godot Support` is a Godot V release line and shows how it supports that Godot version.
+The design goes beyond copying upstream. See [docs/DESIGN.md](docs/DESIGN.md) for the original ideas, their motivation, and the fallbacks if an idea turns out not to be implementable. Goals and non-goals are in [GOALS.md](GOALS.md); the phased plan is in [ROADMAP.md](ROADMAP.md).
 
-| Godot | Godot Support | Godot V 0.1.x |
-|-------|---------------|---------------|
-| 4.7.x | Full          | Full          |
-| 4.6.x | Full          | Full          |
-| 4.5.x | Security only | Full          |
+## Baseline
 
-## Usage
+| Item | Pinned value |
+|---|---|
+| Upstream commit | `50dadaa0110d3f62ebf39536f6f12d8ea0dbe140` |
+| V | 0.5.2 (`fda4e4b` in upstream CI) |
+| Godot | 4.5, 4.6, 4.7 (matrix) |
 
-### Call the engine from V
-
-```v
-import asyncbtd.godot
-
-@[godot.NodeClass('Area2D')]
-pub struct Player {}
-
-pub fn (mut self Player) ready() {
-	// runs when the node enters the scene tree
-}
-
-@[godot.SignalOn('.', 'body_entered')]
-pub fn (mut self Player) on_body_entered() {
-	// connected to the `body_entered` signal of this node
-}
-```
-
-- `godot.Node` and the other engine classes come from the generated files.
-- Attributes describe the script. A module-level `godot.register[Player]()` records the struct:
-  - `@[godot.NodeClass('Area2D')]` sets the native base class of the script;
-  - `@[godot.SignalOn(node, signal)]` connects a method to a signal when the node is ready.
-
-### Compile the game scripts
-
-The game `v.mod` depends on `asyncbtd.godot`. Its `name` is the library file name. From the game directory:
+## Quick start (planned, not available yet)
 
 ```bash
-v -cc clang -shared -enable-globals -o game.so .
+v install metif12.vgodot
+v run cmd/vgodot init my-game
+cd my-game
+v run bin/build.vsh
 ```
 
-- `game` is the `name` from the game `v.mod`;
-- `.so` is `.dylib` on macOS and `.dll` on Windows.
-
-The library file sits next to `v.mod`. Its name is the module name (`dodge-creeps-2d.so`, `.dylib` on macOS, `.dll` on Windows). A second copy in a subdirectory is reported and not loaded.
-
-In the editor, reloading V scripts runs Build V. It calls `v -shared -enable-globals` with the same `-d godot_4_N` as the language library, and picks gcc, clang, or msvc from `PATH` instead of tcc. Compiler errors go to the Godot output. Exported fields are read before the old library is closed and written back after the new one opens. Godot does not load this file as a second GDExtension.
-
-## Getting Started
-
-### 1. Install this module
-
-```bash
-v install asyncbtd.godot
-```
-
-### 2. Dump the engine API
-
-Run this with the Godot editor you ship the game on. It writes `extension_api.json` in the current directory.
-
-```bash
-godot --headless --quit --dump-extension-api-with-docs
-```
-
-With [godots](https://github.com/MakovWait/godots), from a directory that contains `project.godot` or `.godot-version`:
-
-```bash
-godots exec -- --headless --quit --dump-extension-api-with-docs
-```
-
-### 3. Generate the V bindings
-
-The generator reads `extension_api.json` from the current directory, or the path you pass. It writes `extension/_*.v` into this module and deletes only those files before writing. Those files stay on disk and are not committed. `extension/interface.v` is already in the module.
-
-```bash
-v run generator/gen_api.vsh
-v run generator/gen_api.vsh /absolute/path/to/extension_api.json
-```
-
-`extension/interface.v` is generated from the newest supported Godot and committed. Regenerate it when that version changes:
-
-```bash
-godot --headless --quit --dump-gdextension-interface-json
-v run generator/gen_interface.vsh
-```
-
-### 4. Build the language library
-
-`godot_v_init` is compiled into this library. The built-in tcc does not set the non-executable stack flag, and Godot fails to load such a library on glibc 2.44. Use clang or gcc.
-
-```bash
-v -cc clang -shared -enable-globals -o libgodotv.so .
-```
-
-This build targets Godot 4.5 and still runs on a newer editor. Add `-d godot_4_N` to compile the entry points of a newer minor, for example `-d godot_4_6`.
-
-Copy `libgodotv.so` into the Godot project and add `godot.gdextension` next to `project.godot`:
-
-```ini
-[configuration]
-entry_symbol = "godot_v_init"
-compatibility_minimum = "4.5"
-
-[libraries]
-linux.debug.x86_64 = "res://lib/libgodotv.so"
-linux.release.x86_64 = "res://lib/libgodotv.so"
-linux.editor.x86_64 = "res://lib/libgodotv.so"
-linux.editor.debug.x86_64 = "res://lib/libgodotv.so"
-linux.editor.release.x86_64 = "res://lib/libgodotv.so"
-```
+`bin/build.vsh` currently builds the host library (`lib/libvgodot.dll` on Windows, `.so` elsewhere) with clang and `-d godot_4_7`. The native-class library is added in Phase 3. Each library gets its own `.gdextension` file.
 
 ## License
 
-See [Apache License, Version 2.0](https://github.com/asyncbtd/godot-v/blob/develop/LICENSE).
-
-## Contact Us
-
-Issues and questions: [GitHub Issues](https://github.com/asyncbtd/godot-v/issues).
+Apache-2.0. This project contains software developed by Ross Hadden ([gdext-v](https://github.com/rawsp33d/gdext-v), MIT) via upstream. See [LICENSE](LICENSE) and [NOTICE](NOTICE). Keep both files and license headers intact in any fork.

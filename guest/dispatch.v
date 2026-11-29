@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-module godot
+module vgodot
 
 fn call_named[T](owner voidptr, name string) bool {
 	mut self := unsafe { ensure_state[T]() }

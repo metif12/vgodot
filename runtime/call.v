@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-module godot
+module vgodot
 
 fn call_none(bind voidptr, instance voidptr, ret voidptr) {
 	f := unsafe { Ptrcall(godot_host.api.ptrcall) }

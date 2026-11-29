@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-module godot
+module vgodot
 
 fn test_object_as_keeps_the_pointer() {
 	ptr := voidptr(1)

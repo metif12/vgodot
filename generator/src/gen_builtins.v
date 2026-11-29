@@ -32,7 +32,7 @@ fn (mut g GeneratorAPI) gen_builtin_classes() ! {
 			continue
 		}
 		mut buf := strings.new_builder(1024)
-		buf.writeln('module godot')
+		buf.writeln('module vgodot')
 		write_builtin_enums(mut buf, class)
 		g.write_builtin_struct(mut buf, class)
 		write_builtin_constants(mut buf, class)

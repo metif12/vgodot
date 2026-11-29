@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-module godot
+module vgodot
 
 fn on_lang_name(ctx Call) {
 	write_string(ctx.ret, 'V')

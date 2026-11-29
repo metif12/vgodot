@@ -28,7 +28,7 @@ import strings
 
 fn (mut g GeneratorAPI) gen_functions() ! {
 	mut buf := strings.new_builder(1024)
-	buf.writeln('module godot')
+	buf.writeln('module vgodot')
 
 	for method in g.api.utility_functions {
 		has_args := method.arguments.len > 0
@@ -94,7 +94,7 @@ fn (mut g GeneratorAPI) gen_functions() ! {
 			buf.writeln('\tmut vararg_values := []Variant{len: varargs.len}')
 			buf.writeln('\tfor i in 0 .. varargs.len {')
 			buf.writeln('\t\tvararg_values[i] = varargs[i].to_variant()')
-			buf.writeln('\t\targs << voidptr(&vararg_values[i])')
+			buf.writeln('\t\targs << voidptr(unsafe { &vararg_values[i] })')
 			buf.writeln('\t}')
 			buf.writeln('\tdefer {')
 			buf.writeln('\t\tfor mut item in vararg_values {')

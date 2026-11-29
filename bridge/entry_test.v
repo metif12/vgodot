@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-module godot
+module vgodot
 
 // This file checks the virtual method table in `method_specs` against the
 // Godot extension API dump, so that:

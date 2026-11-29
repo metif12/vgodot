@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-module godot
+module vgodot
 
 // object_as views ptr as a generated Godot class.
 pub fn object_as[T](ptr voidptr) T {

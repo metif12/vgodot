@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-module godot
+module vgodot
 
 @[export: 'godot_v_init']
 fn godot_v_init(get_proc_address voidptr, library voidptr, initialization voidptr) u8 {

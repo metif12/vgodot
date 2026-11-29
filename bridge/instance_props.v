@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-module godot
+module vgodot
 
 fn with_hook(data voidptr, name voidptr, value voidptr, which string) bool {
 	mut box := script_instance_of(data)

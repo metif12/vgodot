@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-module godot
+module vgodot
 
 fn test_template_source_defaults() {
 	assert template_source('', '') == "@[godot.NodeClass('Node')]\npub struct Script {\n}\n\npub fn (mut self Script) ready() {}\n"

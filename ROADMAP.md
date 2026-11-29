@@ -1,0 +1,38 @@
+# Roadmap
+
+Last updated: 2026-11-29. Scope decision: **all ideas, including COULD items, are in v1**.
+
+## Spikes (Phase 0, before implementation)
+
+| # | Question | Method | Fallback |
+|---|---|---|---|
+| S1 | Does V 0.5.2 expose `method.args` at comptime for generic argument marshalling? | `spikes/comptime_args` run with V 0.5.2 and pinned commit `fda4e4b` | **Answered 2026-11-29:** `$for arg in method.args` is rejected; `$if method.args[i].typ is T` works; `$for param in method.params` works with numeric type codes. Use a hybrid: numeric codes for primitives, `$if ... is T` for Godot/composite types |
+| S2 | Can the generated API surface be replaced by a compact table? | Count non-generated references; prototype `reflect/api_table.v` | Hybrid: keep typed wrappers, use the table for varargs and rare methods. Generation produced **1079** `extension/_*.v` files, confirming the problem |
+| S3 | Does the ScriptLanguage extension API expose the hooks needed for `migrate()` and debugger stepping? | Inspect `gdextension_interface.json` + prototype | Store state as JSON in a Godot Resource; defer debugger to v1.1 |
+
+## Phases
+
+| Phase | Work | Gate | Estimate | Status |
+|---|---|---|---|---|
+| 0 | Spikes, pinned fork, module rename, `vgodot init`, license preservation | Upstream example runs; scaffold works; spikes answered | 2 weeks | mostly done (see findings) |
+| 1 | `unify/`: attributes consumed by both script and native-class modes | The same `@[godot.NodeClass('Area2D')]` works in both modes | 3 weeks | scaffold created; integration pending |
+| 2 | `reflect/`, three call paths, multi-version hash tables | One `.so` works on 4.5/4.6/4.7 | 4 weeks | prototype created; FFI wiring pending |
+| 3 | `classapi/` + `safety/`: registration, virtuals, signals, props, guards | Freed-object call errors instead of crashing; signals in Inspector | 4 weeks | scaffold created; `safety/` pending |
+| 4 | `migrate/`, `build.lock`, CI with ownership/regeneration/no-op/headless Godot, Windows + macOS | CI green on 3 platforms x 3 Godot versions | 4 weeks | lockfile + workflow added; validation pending |
+| 5 | Debugger (if S3 positive), generated docs, release | A demo game runs in both modes | 2-3 weeks | not started |
+
+## Phase 0 findings (2026-11-29)
+
+- Generation with Godot 4.7.2 produced **1079** `extension/_*.v` files.
+- Comptime argument reflection: `$for arg in method.args` is rejected; use `$for param in method.params` plus `$if method.args[i].typ is T`.
+- Windows C compile fixes applied: `FreeLibrary` returns `bool` (matches V stdlib), `GetModuleHandleExA` takes `voidptr`, generator wraps mutable-array element addresses in `unsafe`.
+- The default Windows C compiler path hung for 35+ minutes; use `-cc clang` for all builds and tests.
+- Integration collisions found and resolved: duplicated `VTypeCode`, `ClassPlan`, `signal_of`, `keep_name`, `virtual_data` declarations from parallel scaffolds were renamed.
+
+Total estimate: 5-6 months full-time. Feature flags (`-d vgodot_reflect_table`, `-d vgodot_migrate`, ...) keep unfinished pieces isolated.
+
+## Dependencies
+
+- Godot 4.5/4.6/4.7 binaries for API dumps and headless tests (not present in the current environment yet).
+- V 0.5.2 at commit `fda4e4b` (local V 0.5.2 available for pure-V spikes).
+- Upstream may keep moving; merge policy and pin are tracked in `build.lock`.

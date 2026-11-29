@@ -1,5 +1,8 @@
 ### Other ###
 dump-extension/
+extension_api.json
+gdextension_interface.json
+.godot/
 
 ### V ###
 extension/_*.v

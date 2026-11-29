@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-module godot
+module vgodot
 
 import os
 
@@ -28,7 +28,7 @@ fn C.LoadLibraryA(name &u8) voidptr
 
 fn C.GetProcAddress(handle voidptr, name &u8) voidptr
 
-fn C.FreeLibrary(handle voidptr) int
+fn C.FreeLibrary(handle voidptr) bool
 
 fn C.GetLastError() u32
 
@@ -36,7 +36,7 @@ fn C.godot_v_module_address() voidptr
 
 fn C.godot_v_object_path(addr voidptr) &u8
 
-fn C.GetModuleHandleExA(flags u32, addr voidptr, module &voidptr) int
+fn C.GetModuleHandleExA(flags u32, addr voidptr, module voidptr) int
 
 fn C.GetModuleFileNameA(module voidptr, buf &u8, size u32) u32
 
@@ -82,7 +82,7 @@ fn dyn_close(handle voidptr) {
 		return
 	}
 	$if windows {
-		if C.FreeLibrary(handle) == 0 {
+		if C.FreeLibrary(handle) == false {
 			dyn_error = 'FreeLibrary failed (${C.GetLastError()})'
 		}
 	} $else {
@@ -138,7 +138,7 @@ fn loaded_module_path() string {
 	addr := C.godot_v_module_address()
 	$if windows {
 		mut handle := voidptr(0)
-		if C.GetModuleHandleExA(u32(0x4 | 0x2), addr, &handle) == 0 || handle == unsafe { nil } {
+		if C.GetModuleHandleExA(u32(0x4 | 0x2), addr, voidptr(&handle)) == 0 || handle == unsafe { nil } {
 			return ''
 		}
 		buf := []u8{len: 4096}

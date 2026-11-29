@@ -29,7 +29,7 @@ import strings
 fn (mut g GeneratorAPI) gen_classes() ! {
 	for class in g.api.classes {
 		mut buf := strings.new_builder(1024)
-		buf.writeln('module godot')
+		buf.writeln('module vgodot')
 		write_class_enums(mut buf, class)
 		write_class_struct(mut buf, class)
 		write_class_constants(mut buf, class)

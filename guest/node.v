@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-module godot
+module vgodot
 
 fn text_from_ptr(ptr &u8, len int) string {
 	if ptr == unsafe { nil } || len <= 0 {

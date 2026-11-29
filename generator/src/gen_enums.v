@@ -28,7 +28,7 @@ import strings
 
 fn (g &GeneratorAPI) gen_enums() ! {
 	mut buf := strings.new_builder(1024)
-	buf.writeln('module godot')
+	buf.writeln('module vgodot')
 
 	for enm in g.api.global_enums {
 		name := convert_type(enm.name)

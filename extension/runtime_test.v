@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-module godot
+module vgodot
 
 fn version_at_target(version &GDExtensionGodotVersion2) {
 	unsafe {

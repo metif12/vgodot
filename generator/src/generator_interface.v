@@ -167,7 +167,7 @@ fn (g &GeneratorInterface) gate_keys(groups map[string][]GDExtFn) []string {
 fn (g &GeneratorInterface) gen_interface() !string {
 	mut buf := strings.new_builder(16384)
 	buf.write_string(interface_license)
-	buf.writeln('module godot')
+	buf.writeln('module vgodot')
 	buf.writeln('')
 	buf.writeln('// Generated from gdextension_interface.json — do not edit.')
 	buf.writeln('')
