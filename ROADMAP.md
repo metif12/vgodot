@@ -36,6 +36,7 @@ Last updated: 2026-11-29. Scope decision: **all ideas, including COULD items, ar
 - Cold-editor crash (0xC0000005, [issue #8](https://github.com/metif12/vgodot/issues/8)) was traced to `is_exposed: 1` on the four internal host classes. Setting them internal makes a cold `--editor --quit` exit 0; proper `CreationInfo6` exposure remains future work.
 - **Full suite after the fix: 25 passed / 25 total** (commit `8fc165b`).
 - Phase 3 verified in a real engine: `smoke_native.gd` passes (`VGodotDemo` instantiated from ClassDB), and a cold editor start still exits 0 after making ClassDB exposure editor-aware. Commit `375725a`.
+- **Full suite after Phase 3: 26 passed / 26 total.** Remaining: signals/property Inspector fidelity and Phase 4 cross-platform CI.
 
 Total estimate: 5-6 months full-time. Feature flags (`-d vgodot_reflect_table`, `-d vgodot_migrate`, ...) keep unfinished pieces isolated.
 

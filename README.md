@@ -2,7 +2,7 @@
 
 V bindings for Godot 4.5+, forked from [asyncbtd/godot-v](https://github.com/asyncbtd/godot-v).
 
-**Status: Phase 3 in progress (pre-alpha). Native class registration plus virtual dispatch work in a real Godot 4.7.2 runtime; a cold editor start exits 0. Still not production-ready.**
+**Status: Phase 3 (pre-alpha). 26/26 tests pass; native class registration plus virtual dispatch verified in Godot 4.7.2 runtime, and a cold editor start exits 0. Still not production-ready.**
 
 ## خلاصه
 
