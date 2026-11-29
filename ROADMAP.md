@@ -17,8 +17,8 @@ Last updated: 2026-11-29. Scope decision: **all ideas, including COULD items, ar
 | 0 | Spikes, pinned fork, module rename, `vgodot init`, license preservation | Upstream example runs; scaffold works; spikes answered | 2 weeks | mostly done (see findings) |
 | 1 | `unify/`: attributes consumed by both script and native-class modes | The same `@[godot.NodeClass('Area2D')]` works in both modes | 3 weeks | scaffold created; integration pending |
 | 2 | `reflect/`, three call paths, multi-version hash tables | One `.so` works on 4.5/4.6/4.7 | 4 weeks | prototype created; FFI wiring pending |
-| 3 | `classapi/` + `safety/`: registration, virtuals, signals, props, guards | Freed-object call errors instead of crashing; signals in Inspector | 4 weeks | scaffold created; `safety/` pending |
-| 4 | `migrate/`, `build.lock`, CI with ownership/regeneration/no-op/headless Godot, Windows + macOS | CI green on 3 platforms x 3 Godot versions | 4 weeks | lockfile + workflow added; validation pending |
+| 3 | `classapi/` + `safety/`: registration, virtuals, signals, props, guards | Freed-object call errors instead of crashing; signals in Inspector | 4 weeks | `classapi/` and `safety/` scaffolds created; FFI wiring pending |
+| 4 | `migrate/`, `build.lock`, CI with ownership/regeneration/no-op/headless Godot, Windows + macOS | CI green on 3 platforms x 3 Godot versions | 4 weeks | `migrate/`, lockfile and workflow added; validation pending |
 | 5 | Debugger (if S3 positive), generated docs, release | A demo game runs in both modes | 2-3 weeks | not started |
 
 ## Phase 0 findings (2026-11-29)
