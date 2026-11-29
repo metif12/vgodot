@@ -27,6 +27,8 @@ Last updated: 2026-11-29. Scope decision: **all ideas, including COULD items, ar
 - Comptime argument reflection: `$for arg in method.args` is rejected; use `$for param in method.params` plus `$if method.args[i].typ is T`.
 - Windows C compile fixes applied: `FreeLibrary` returns `bool` (matches V stdlib), `GetModuleHandleExA` takes `voidptr`, generator wraps mutable-array element addresses in `unsafe`.
 - The default Windows C compiler path hung for 35+ minutes; use `-cc clang` for all builds and tests.
+- Test command: `$env:VJOBS='2'; $env:GODOT_EXTENSION_API='<repo>/extension_api.json'; v-fda -cc clang -enable-globals -d godot_4_7 test .`
+- `bridge/crash_test.v` was POSIX-only; its `fork`/`waitpid` test is now guarded by `$if linux || macos`.
 - Integration collisions found and resolved: duplicated `VTypeCode`, `ClassPlan`, `signal_of`, `keep_name`, `virtual_data` declarations from parallel scaffolds were renamed.
 
 Total estimate: 5-6 months full-time. Feature flags (`-d vgodot_reflect_table`, `-d vgodot_migrate`, ...) keep unfinished pieces isolated.
