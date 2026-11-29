@@ -30,7 +30,9 @@ Last updated: 2026-11-29. Scope decision: **all ideas, including COULD items, ar
 - Test command: `$env:VJOBS='2'; $env:GODOT_EXTENSION_API='<repo>/extension_api.json'; v-fda -cc clang -enable-globals -d godot_4_7 test .`
 - `bridge/crash_test.v` was POSIX-only; its `fork`/`waitpid` test is now guarded by `$if linux || macos`.
 - Integration collisions found and resolved: duplicated `VTypeCode`, `ClassPlan`, `signal_of`, `keep_name`, `virtual_data` declarations from parallel scaffolds were renamed.
-- **Full suite: 23 passed / 23 total** with `VJOBS=2`, `GODOT_EXTENSION_API=<repo>/extension_api.json`, `-cc clang`.
+- **Full suite: 25 passed / 25 total** with `VJOBS=2`, `GODOT_EXTENSION_API=<repo>/extension_api.json`, `-cc clang`.
+- Phase 2 added `reflect/ffi.v` (typed/dynamic/vararg calls) and `reflect/api_table_data.v` with real method hashes from Godot 4.5.2 (15889 rows), 4.6.3 (16349) and 4.7.2 (16822).
+- Headless integration scaffold exists; `godot --script res://smoke.gd` exits 0, but `--editor --quit` currently crashes (0xC0000005) — under investigation.
 
 Total estimate: 5-6 months full-time. Feature flags (`-d vgodot_reflect_table`, `-d vgodot_migrate`, ...) keep unfinished pieces isolated.
 
