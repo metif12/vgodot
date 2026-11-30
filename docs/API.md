@@ -81,7 +81,25 @@ stable within a phase; items marked `prototype` have no engine FFI wired yet.
 - `pub type MigrateFn = fn (int, string) !string`.
 - `register_migration(name, fn)` and `apply_migration(name, from, to, data)`.
 
-## `cmd/vgodot` - scaffolder
+## `cmd/vgodot` - CLI
 
-Run `v run cmd/vgodot init <name>`. With no arguments it prints usage. It
-writes `v.mod`, a `.gdextension` file, a build script and a sample class.
+Run with `v run cmd/vgodot <command>`:
+
+- `init <name>` - scaffold a project with `v.mod`, `.gdextension`, a build
+  script and a sample class.
+- `doctor` - v-doctor style report on V, clang, Godot, repository layout,
+  generated bindings and `build.lock`. Exits 1 on failures, 0 on warnings.
+- `setup` (alias `tui`) - line-based cross-platform setup assistant with a
+  menu for doctor, API dump, generation, build and focused tests.
+  `setup --yes` runs all steps with detected defaults, non-interactively.
+
+The CLI uses only V's standard library; no shell scripts are involved.
+
+Doctor helper API (in `cmd/vgodot/doctor.v`):
+
+- `pub enum CheckStatus` - `ok`, `warn`, `fail`.
+- `pub struct Check` - name, status, detail and fix hint.
+- `pub fn parse_lock(text string) map[string]string`.
+- `pub fn summarize(checks []Check) (int, int)` - failures, warnings.
+- `pub fn doctor_checks(repo string) []Check`.
+- `pub fn print_doctor(repo string) (int, int)`.

@@ -24,6 +24,40 @@ fn scratch_dir(label string) string {
 	return dir
 }
 
+fn test_parse_lock_ignores_comments_and_blank_lines() {
+	text := '# comment\n\nV_COMMIT=abc123\nGODOT_TARGETS=4.5,4.6\n'
+	parsed := parse_lock(text)
+	assert parsed['V_COMMIT'] == 'abc123'
+	assert parsed['GODOT_TARGETS'] == '4.5,4.6'
+	assert 'comment' !in parsed
+}
+
+fn test_summarize_counts_failures_and_warnings() {
+	checks := [
+		Check{name: 'a', status: .ok},
+		Check{name: 'b', status: .warn},
+		Check{name: 'c', status: .fail},
+		Check{name: 'd', status: .fail},
+	]
+	failures, warnings := summarize(checks)
+	assert failures == 2
+	assert warnings == 1
+}
+
+fn test_doctor_reports_repository_layout() {
+	root := os.vtmp_dir()
+	checks := doctor_checks(root)
+	assert checks.len > 0
+	mut found_lock := false
+	for check in checks {
+		if check.name == 'build.lock' {
+			found_lock = true
+			assert check.status == .fail
+		}
+	}
+	assert found_lock
+}
+
 fn test_valid_name_accepts_plain_names() {
 	assert valid_name('Paddle')
 	assert valid_name('my_game')

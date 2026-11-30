@@ -17,15 +17,17 @@ module main
 
 import os
 
-const usage_text = 'vgodot scaffolds minimal Godot 4 projects written in V.\n\n' +
+const usage_text = 'vgodot manages Godot 4 projects written in V.\n\n' +
 	'Usage:\n' +
-	'  vgodot init <name>\n' +
+	'  vgodot init <name>        scaffold a new project\n' +
+	'  vgodot doctor             check the toolchain and repository\n' +
+	'  vgodot setup              interactive setup TUI\n' +
+	'  vgodot setup --yes        run all setup steps with detected defaults\n' +
 	'  vgodot help\n\n' +
-	'Creates a directory <name> containing:\n' +
-	'  v.mod\n' +
-	'  .gdextension\n' +
-	'  bin/build.vsh\n' +
-	'  src/<name>.v\n\n' +
+	'Environment:\n' +
+	'  VEXE   - path to the V executable (default: the running compiler)\n' +
+	'  GODOT  - path to the Godot editor\n' +
+	'  VREPO  - repository root (default: current directory)\n\n' +
 	'Example:\n' +
 	'  vgodot init Paddle\n'
 
@@ -157,6 +159,20 @@ fn run(args []string) ! {
 		'help', '-h', '--help' {
 			print(usage_text)
 			return
+		}
+		'doctor' {
+			repo := os.getenv('VREPO')
+			root := if repo != '' { repo } else { os.getwd() }
+			failures, _ := print_doctor(root)
+			if failures > 0 {
+				return error('doctor found ${failures} failure(s)')
+			}
+		}
+		'setup', 'tui' {
+			repo := os.getenv('VREPO')
+			root := if repo != '' { repo } else { os.getwd() }
+			assume := args.len > 1 && (args[1] == '--yes' || args[1] == '-y')
+			tui(root, assume)!
 		}
 		'init' {
 			if args.len < 2 {

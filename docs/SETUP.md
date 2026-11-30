@@ -1,7 +1,14 @@
 # Setup guide
 
 This guide reproduces the toolchain used to build and test vgodot locally.
-All paths below are Windows examples; replace them as needed on Linux/macOS.
+All paths below are placeholders; replace them as needed on your platform.
+
+For a guided setup, let the CLI detect what is available:
+
+```powershell
+v run cmd/vgodot doctor   # report toolchain and repository health
+v run cmd/vgodot setup    # interactive menu; --yes runs all steps
+```
 
 ## 1. Toolchain
 

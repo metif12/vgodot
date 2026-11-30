@@ -37,14 +37,17 @@ native backend currently uses a stable, verified registration path; see
 ## Quick start
 
 ```powershell
-# 1. Install V at the pinned commit and a Godot 4.5+ editor.
-#    See docs/SETUP.md for exact steps.
+# 1. Check the toolchain and get fix hints.
+v run cmd/vgodot doctor
 
-# 2. Scaffold a project.
+# 2. Guided setup (or: v run cmd/vgodot setup --yes for defaults).
+v run cmd/vgodot setup
+
+# 3. Scaffold a project.
 v run cmd/vgodot init my-game
 cd my-game
 
-# 3. Build the host library with clang.
+# 4. Build the host library with clang.
 v run bin/build.vsh
 ```
 
