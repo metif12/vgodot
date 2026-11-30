@@ -49,6 +49,22 @@ been proven green there yet.
 Generated `extension/_*.v` files are git-ignored, so a fresh checkout must run
 the generators below before `test .` (CI does this in the same job).
 
+## Memory-capped runs
+
+Two PowerShell helpers bound resource use on machines with limited RAM:
+
+```powershell
+$env:VEXE = '<path-to-v-executable>'
+& bin/run_targeted_capped.ps1   # 14 focused tests, VJOBS=1, 8 GB ceiling
+& bin/run_tests_capped.ps1      # full suite, VJOBS=2, 12 GB ceiling
+```
+
+Both scripts walk the process tree every three seconds and kill it if the
+summed working set exceeds the ceiling. Logs are written under `$TEMP/vgodot-tests`.
+The focused run passed all 14 files with no kill; peak free system memory stayed
+above 7 GB. A `VJOBS=2` full run was killed at 12 GB, so prefer the focused
+script on constrained machines.
+
 ## Individual test
 
 Multi-file input is not supported by the pinned compiler:
