@@ -49,21 +49,28 @@ been proven green there yet.
 Generated `extension/_*.v` files are git-ignored, so a fresh checkout must run
 the generators below before `test .` (CI does this in the same job).
 
-## Memory-capped runs
+## Resource-conscious runs
 
-Two PowerShell helpers bound resource use on machines with limited RAM:
+One cross-platform V script replaces the old shell/PowerShell helpers:
 
 ```powershell
-$env:VEXE = '<path-to-v-executable>'
-& bin/run_targeted_capped.ps1   # 14 focused tests, VJOBS=1, 8 GB ceiling
-& bin/run_tests_capped.ps1      # full suite, VJOBS=2, 12 GB ceiling
+v run bin/run_tests.vsh focused   # 14 tests covering all subsystems
+v run bin/run_tests.vsh all       # full module suite
 ```
 
-Both scripts walk the process tree every three seconds and kill it if the
-summed working set exceeds the ceiling. Logs are written under `$TEMP/vgodot-tests`.
-The focused run passed all 14 files with no kill; peak free system memory stayed
-above 7 GB. A `VJOBS=2` full run was killed at 12 GB, so prefer the focused
-script on constrained machines.
+It sets `VJOBS=1` and `GODOT_EXTENSION_API` for the child compiler, then runs
+each test process sequentially. Sequential compilation is the portable memory
+cap: no OS-specific process walker is used, so the same script works on Linux,
+macOS and Windows. On constrained machines prefer `focused`; a parallel
+`VJOBS=2` full run was observed to reach 12 GB.
+
+Optional environment variables:
+
+- `VEXE` - path to the pinned V executable (defaults to `@VEXE`).
+- `VREPO` - repository root (defaults to the current directory).
+
+A focused run passed all 14 files without a kill, with free system memory
+staying above 7 GB.
 
 ## Individual test
 
