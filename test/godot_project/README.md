@@ -86,7 +86,7 @@ The headless editor then crashed with an access violation. Exact excerpt from
 `%TEMP%/opencode/godot_headless_editor.log`:
 
 ```
-ERROR: game v.mod not found at D:\MyProjects\vgodot\test\godot_project\v.mod
+ERROR: game v.mod not found at <repo>/test/godot_project/v.mod
    at: push_error (core/variant/variant_utility.cpp:1023)
 ...
 Unhandled Exception 0xc0000005 at 7ff6ad64d042

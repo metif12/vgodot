@@ -28,7 +28,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  V_COMMIT: fda4e4b
+  # Keep in sync with V_COMMIT in build.lock.
+  V_COMMIT: fda4e4b9d64ccd9e848a78f971f7bf5f99d7ac34
 
 jobs:
   prepare:
@@ -36,13 +37,15 @@ jobs:
     timeout-minutes: 5
     outputs:
       godot-versions: ${{ steps.versions.outputs.list }}
-      latest-godot: ${{ steps.versions.outputs.latest }}
+      dump-godot: ${{ steps.versions.outputs.dump }}
     steps:
       - name: List supported Godot versions
         id: versions
         run: |
           echo 'list=["4.5", "4.6", "4.7"]' >> "$GITHUB_OUTPUT"
-          echo 'latest=4.7' >> "$GITHUB_OUTPUT"
+          # Exact dump version pinned by build.lock; the committed interface.v
+          # and the regeneration no-op check are only valid with this version.
+          echo 'dump=4.7.2' >> "$GITHUB_OUTPUT"
 
   license:
     runs-on: ubuntu-24.04
@@ -126,10 +129,11 @@ jobs:
         run: v run generator/gen_api.vsh
 
       - name: Unit tests
+        shell: bash
         env:
           GODOT_EXTENSION_API: ${{ github.workspace }}/extension_api.json
           GODOT_VERSION: ${{ matrix.godot }}
-        run: v -enable-globals -d godot_${GODOT_VERSION//./_} test .
+        run: v -cc clang -enable-globals -d godot_${GODOT_VERSION//./_} test .
 
   build:
     name: Build Godot ${{ matrix.godot }}
@@ -176,7 +180,7 @@ jobs:
 
       - uses: ./.github/actions/setup-godot
         with:
-          godot-version: ${{ needs.prepare.outputs.latest-godot }}
+          godot-version: ${{ needs.prepare.outputs.dump-godot }}
 
       - name: Dump GDExtension interface
         run: godot --headless --quit --dump-gdextension-interface-json

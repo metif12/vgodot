@@ -1,5 +1,9 @@
 # Testing
 
+All commands below are the ones used locally with the pinned toolchain. CI
+mirrors them on Ubuntu; the authoritative job is `full-suite` in
+`.github/workflows/vgodot-next.yml`.
+
 ## Local toolchain
 
 | Tool | Path / version |
@@ -8,17 +12,42 @@
 | Godot | 4.7.2-stable, used to dump the extension API |
 | C compiler | clang (MSVC path hung during full-suite compilation) |
 
-## Full suite
+Set these once per PowerShell session:
 
 ```powershell
+$v = '<path-to-v-fda-executable>'       # V 0.5.2 at commit fda4e4b
+$g = '<path-to-godot-console-executable>' # Godot 4.7.2 console build
+$repo = '<path-to-this-repository>'
+Set-Location $repo
 $env:VJOBS = '2'
-$env:GODOT_EXTENSION_API = 'D:\MyProjects\vgodot\extension_api.json'
-& 'D:\MyProjects\v-wt-vgodot\v-fda.exe' -cc clang -enable-globals -d godot_4_7 test .
+$env:GODOT_EXTENSION_API = Join-Path $repo 'extension_api.json'
+```
+
+## Full suite (verified 26/26)
+
+This is the exact locally verified invocation:
+
+```powershell
+& $v -cc clang -enable-globals -d godot_4_7 test .
+```
+
+The Ubuntu equivalent used by CI is:
+
+```bash
+VJOBS=2 GODOT_EXTENSION_API="$GITHUB_WORKSPACE/extension_api.json" \
+  v -cc clang -enable-globals -d godot_4_7 test .
 ```
 
 `GODOT_EXTENSION_API` is required by `bridge/entry_test.v`, which validates that
 every `ScriptLanguageExtension` / `ScriptExtension` virtual method is actually
 registered. Without it the test panics looking in `generator/extension_api.json`.
+
+Last verified run: **26 passed / 26 total** with `VJOBS=2`, `-cc clang` and the
+Godot 4.7.2 API dump. These workflows have never run on GitHub, so no job has
+been proven green there yet.
+
+Generated `extension/_*.v` files are git-ignored, so a fresh checkout must run
+the generators below before `test .` (CI does this in the same job).
 
 ## Individual test
 
@@ -31,15 +60,42 @@ Multi-file input is not supported by the pinned compiler:
 ## Regenerating bindings
 
 ```powershell
-$g = 'C:\Users\xman\AppData\Local\Temp\opencode\godot472\Godot_v4.7.2-stable_win64.exe'
 & $g --headless --editor --path test/godot_project --dump-extension-api-with-docs --quit
 & $g --headless --quit --dump-gdextension-interface-json
 Copy-Item test/godot_project/extension_api.json extension_api.json
 & $v run generator/gen_api.vsh
 & $v run generator/gen_interface.vsh
+git diff --exit-code -- extension/
 ```
 
-Both JSON dumps are git-ignored; `build.lock` records their hashes.
+CI dumps from the repository root instead (no `--path`), which writes both JSON
+files directly into the workspace. The dump must come from Godot 4.7.2: both
+`build.lock` hashes and the committed `extension/interface.v` are pinned to it.
+
+Both JSON dumps and all `extension/_*.v` files are git-ignored. The diff check
+therefore only proves `extension/interface.v` is reproducible; release builds
+must hash the full generated set as described in `docs/RELEASING.md`.
+
+## Godot headless smoke
+
+```powershell
+& $g --headless --path test/godot_project --editor --quit
+& $g --headless --path test/godot_project --script res://smoke.gd
+```
+
+Both exit 0. Success markers are `godot-v: logging active` in
+`test/godot_project/godot_v.log` and `VGODOT_SMOKE PASS` on stdout. The native
+smoke (`smoke_native.gd`) instantiates `VGodotDemo` from ClassDB when the
+library was built with `-d vgodot_demo_class`.
+
+## Advisory: ownership checking
+
+```powershell
+& $v -ownership -cc clang -enable-globals -d godot_4_7 test .
+```
+
+This is non-blocking in CI (`continue-on-error: true`); `-ownership` is not
+part of the verified gate yet.
 
 ## Platform notes
 
@@ -49,3 +105,5 @@ Both JSON dumps are git-ignored; `build.lock` records their hashes.
   (`FreeLibrary -> bool`, `GetModuleHandleExA -> voidptr`).
 - Generated vararg wrappers take array element addresses inside `unsafe`
   (fixed in `generator/src/gen_functions.v`).
+- Windows and macOS CI legs are explicitly documented placeholders; the pinned
+  `setup-v` action is bash/make based and Ubuntu-only (Phase 4 in ROADMAP.md).

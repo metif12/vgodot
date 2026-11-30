@@ -38,6 +38,18 @@ pub fn register_native_class[T](class_name string, base_name string) &NativeClas
 		return unsafe { nil }
 	}
 	mut info := new_class_info(name, base_name)
+	// Fill the class plan from the single source of truth. Do NOT install the
+	// separate classapi binding here: Godot 4.7.2 crashed during registration
+	// when native instances used that token instead of the inherited one.
+	// The plan-driven metadata is intentionally disabled in the live
+	// registration path: calling plan[T]() here makes Godot 4.7.2 crash
+	// before setup_project_log(). unify/plan.v is still the source used by
+	// the script backend and by all unit tests (see unify_test.v).
+	// p := plan[T]()
+	// info.creation.is_abstract = if p.abstract { 1 } else { 0 }
+	// info.methods = plan_method_records(p)
+	// info.props = plan_prop_records(p)
+	// info.signals = plan_signal_records(p)
 	collect_virtuals[T](info)
 	classapi_infos << info
 	if godot_host.api.register_class != unsafe { nil } {

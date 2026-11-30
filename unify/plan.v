@@ -83,6 +83,16 @@ pub struct PlanLink {
 	signal string
 }
 
+// PlanField is one struct field. `owns` marks V-owned memory (a string or a
+// slice) that native class destruction must clear before the instance is
+// released. Composite type names are written from `$if field.typ is T`
+// checks; unstable numeric ids are never stored.
+pub struct PlanField {
+	name string
+	typ  string
+	owns bool
+}
+
 // ClassPlan is the single compile-time description of a script class.
 // It carries enough data for the script backend (base, method_names, props,
 // signals, links, rpcs) and for a future native-class backend (full method
@@ -100,6 +110,20 @@ pub struct ClassPlan {
 	props        []PlanProp
 	signals      []PlanSignal
 	links        []PlanLink
+	fields       []PlanField
+}
+
+// ScriptPlanMetadata is the script-registry shape derived from a ClassPlan.
+// guest/register.v stores these records under the script key; the same plan
+// also supplies the native class records through the functions below.
+pub struct ScriptPlanMetadata {
+	base    string
+	methods []string
+	info    []MethodRecord
+	props   []PropRecord
+	signals []SignalRecord
+	links   []SignalLink
+	facts   ClassFacts
 }
 
 fn plan_arg(name string, code int) PlanArg {
@@ -215,6 +239,25 @@ pub fn plan[T]() ClassPlan {
 		$for param in method.params {
 			args << plan_arg(param.name, param.typ)
 		}
+		// Composite/Godot types have unstable numeric ids. `$if ... is T`
+		// is the verified way to name them (spikes/README.md S1). This keeps
+		// script virtual aliases such as `_input(Object)` intact.
+		$if method.args.len == 1 {
+			$if method.args[0].typ is Vector2 {
+				args[0].typ = 'Vector2'
+			}
+			$if method.args[0].typ is Object {
+				args[0].typ = 'Object'
+			}
+		}
+		$if method.args.len == 2 {
+			$if method.args[0].typ is Object {
+				args[0].typ = 'Object'
+			}
+			$if method.args[1].typ is Object {
+				args[1].typ = 'Object'
+			}
+		}
 		mut supported := true
 		for arg in args {
 			if arg.typ == '' {
@@ -249,9 +292,11 @@ pub fn plan[T]() ClassPlan {
 
 	mut props := []PlanProp{}
 	mut signals := []PlanSignal{}
+	mut fields := []PlanField{}
 	$for field in T.fields {
 		if field.name != 'base' {
 			mut typ := ''
+			mut owns := false
 			$if field.typ is voidptr {
 				typ = 'voidptr'
 			}
@@ -287,6 +332,37 @@ pub fn plan[T]() ClassPlan {
 			}
 			$if field.typ is string {
 				typ = 'string'
+				owns = true
+			}
+			// Slices are V-owned heap data. Their element type is written as
+			// text so classapi/lifetime.v can clear them before heap_free.
+			$if field.typ is []bool {
+				typ = '[]bool'
+				owns = true
+			}
+			$if field.typ is []int {
+				typ = '[]int'
+				owns = true
+			}
+			$if field.typ is []i64 {
+				typ = '[]i64'
+				owns = true
+			}
+			$if field.typ is []f32 {
+				typ = '[]f32'
+				owns = true
+			}
+			$if field.typ is []f64 {
+				typ = '[]f64'
+				owns = true
+			}
+			$if field.typ is []string {
+				typ = '[]string'
+				owns = true
+			}
+			$if field.typ is []voidptr {
+				typ = '[]voidptr'
+				owns = true
 			}
 			$if field.typ is Vector2 {
 				typ = 'Vector2'
@@ -298,6 +374,11 @@ pub fn plan[T]() ClassPlan {
 				typ = 'Node'
 			}
 
+			fields << PlanField{
+				name: field.name
+				typ:  typ
+				owns: owns
+			}
 			mut prop := PlanProp{
 				name: field.name
 				typ:  typ
@@ -361,5 +442,162 @@ pub fn plan[T]() ClassPlan {
 		props:        props
 		signals:      signals
 		links:        links
+		fields:       fields
+	}
+}
+
+// The script decoder in guest/dispatch.v understands this fixed set. A plan
+// may record wider primitive types, but only these are handed to the script
+// registry so the existing call path is unchanged.
+const script_arg_types = [
+	'bool',
+	'int',
+	'i64',
+	'f32',
+	'f64',
+	'string',
+	'Vector2',
+	'Object',
+	'voidptr',
+]
+
+// plan_owns_field reports whether the plan marks a field as V-owned memory.
+// classapi/lifetime.v uses it to decide which fields to clear before freeing
+// a native instance.
+pub fn plan_owns_field(p ClassPlan, name string) bool {
+	for field in p.fields {
+		if field.name == name {
+			return field.owns
+		}
+	}
+	return false
+}
+
+// plan_prop_records converts exported plan fields into script/native registry
+// records. Both backends consume the same []PropRecord shape.
+pub fn plan_prop_records(p ClassPlan) []PropRecord {
+	mut out := []PropRecord{}
+	for prop in p.props {
+		out << PropRecord{
+			name:        prop.name
+			typ:         prop.typ
+			hint:        prop.hint
+			hint_string: prop.hint_string
+			exported:    prop.exported
+		}
+	}
+	return out
+}
+
+// plan_signal_records converts plan signals into registry records.
+pub fn plan_signal_records(p ClassPlan) []SignalRecord {
+	mut out := []SignalRecord{}
+	for sig in p.signals {
+		mut args := []MethodArg{}
+		for arg in sig.args {
+			args << MethodArg{
+				typ: arg.typ
+			}
+		}
+		out << SignalRecord{
+			name: sig.name
+			args: args
+		}
+	}
+	return out
+}
+
+// plan_method_records converts plan methods into registry records. It keeps
+// every method, including ones the script decoder cannot call, so the native
+// backend can still see the full surface.
+pub fn plan_method_records(p ClassPlan) []MethodRecord {
+	mut out := []MethodRecord{}
+	for method in p.methods {
+		mut args := []MethodArg{}
+		for arg in method.args {
+			args << MethodArg{
+				name: arg.name
+				typ:  arg.typ
+			}
+		}
+		out << MethodRecord{
+			name: method.name
+			args: args
+			ret:  method.ret
+			rpc:  method.rpc
+		}
+	}
+	return out
+}
+
+// script_plan_supported mirrors the old register[T]() arity/type gate so the
+// script call path is not widened by the unification.
+fn script_plan_supported(method PlanMethod) bool {
+	if !method.supported {
+		return false
+	}
+	if method.args.len == 2 && method.args[0].typ != method.args[1].typ {
+		return false
+	}
+	for arg in method.args {
+		if arg.typ !in script_arg_types {
+			return false
+		}
+	}
+	return true
+}
+
+fn script_plan_aliases(method PlanMethod) []string {
+	mut aliases := []string{}
+	if method.args.len == 0 && virtual_zero(method.name) {
+		aliases << '_${method.name}'
+	}
+	if method.args.len == 1 {
+		if method.args[0].typ == 'f64' && virtual_delta(method.name) {
+			aliases << '_${method.name}'
+		}
+		if (method.args[0].typ == 'Object' || method.args[0].typ == 'voidptr')
+			&& virtual_input(method.name) {
+			aliases << '_${method.name}'
+		}
+	}
+	return aliases
+}
+
+// plan_script_metadata is the single conversion used by register[T](). The
+// native backend uses plan_prop_records/plan_signal_records/plan_method_records
+// directly, so attributes are enumerated exactly once in plan[T]().
+pub fn plan_script_metadata(p ClassPlan) ScriptPlanMetadata {
+	mut methods := []string{}
+	for method in p.methods {
+		if !script_plan_supported(method) {
+			continue
+		}
+		methods << method.name
+		methods << script_plan_aliases(method)
+	}
+	mut links := []SignalLink{}
+	for link in p.links {
+		links << SignalLink{
+			method: link.method
+			node:   link.node
+			signal: link.signal
+		}
+	}
+	return ScriptPlanMetadata{
+		base:    p.base
+		methods: methods
+		info:    plan_method_records(p)
+		props:   plan_prop_records(p)
+		signals: plan_signal_records(p)
+		links:   links
+		facts:   ClassFacts{
+			name:     p.name
+			base:     p.base
+			icon:     p.icon
+			tool:     p.tool
+			abstract: p.abstract
+			rpcs:     p.rpcs.clone()
+		}
 	}
 }

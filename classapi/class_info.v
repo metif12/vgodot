@@ -76,6 +76,8 @@ pub fn abi_info(info &NativeClassInfo, create voidptr, free voidptr, vdata voidp
 	return ClassInfo{
 		is_virtual:                  info.creation.is_virtual
 		is_abstract:                 info.creation.is_abstract
+		// Keep the editor-aware value from new_class_info (issue #8): a cold
+		// editor must not see an exposed extension class while first-scanning.
 		is_exposed:                  info.creation.is_exposed
 		create_instance_func:        create
 		free_instance_func:          free
@@ -83,9 +85,10 @@ pub fn abi_info(info &NativeClassInfo, create voidptr, free voidptr, vdata voidp
 		call_virtual_with_data_func: vcall
 		class_userdata:              voidptr(info)
 	}
-	// TODO(phase3): map set/get, property-list, notification and to-string
-	// hooks. GDExtensionClassCreationInfo2's create_instance_func has no
-	// userdata parameter, so the raw mirror remains the registration path.
+	// TODO(phase4): set/get, property-list, notification, to-string hooks and
+	// icon_path/is_runtime need CreationInfo4+ and register_class6; the raw
+	// class5 mirror must leave those slots nil. Mapping garbage pointers here
+	// crashed Godot 4.7.2 during native class registration.
 }
 
 // keep_name builds a StringName whose lifetime is tied to the class plan.

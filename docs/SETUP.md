@@ -14,17 +14,21 @@ All paths below are Windows examples; replace them as needed on Linux/macOS.
 Build the pinned V compiler from a V checkout:
 
 ```powershell
-git -C D:\MyProjects\v worktree add D:\MyProjects\v-wt-vgodot fda4e4b
-& D:\MyProjects\v\v.exe -o D:\MyProjects\v-wt-vgodot\v-fda.exe `
-    D:\MyProjects\v-wt-vgodot\cmd\v
+$V_CHECKOUT = '<path-to-your-v-checkout>'
+$PINNED_V = '<path-for-pinned-v-executable>'
+git -C $V_CHECKOUT worktree add <path-for-pinned-worktree> fda4e4b
+& "$V_CHECKOUT\v.exe" -o $PINNED_V `
+    <path-for-pinned-worktree>\cmd\v
 ```
+
+If V 0.5.2 is already on `PATH`, set `$v = 'v'` and skip this step.
 
 ## 2. Dump the Godot APIs
 
 The editor must start once in editor mode for the API dump:
 
 ```powershell
-$g = 'C:\path\to\Godot_v4.7.2-stable_win64.exe'
+$g = '<path-to-godot-editor-executable>'
 & $g --headless --editor --path test/godot_project `
     --dump-extension-api-with-docs --quit
 & $g --headless --quit --dump-gdextension-interface-json
@@ -77,14 +81,14 @@ See [TESTING.md](TESTING.md) for the exact full-suite command. Short version:
 
 ```powershell
 $env:VJOBS = '2'
-$env:GODOT_EXTENSION_API = 'D:\MyProjects\vgodot\extension_api.json'
+$env:GODOT_EXTENSION_API = Join-Path $repo 'extension_api.json'
 & $v -cc clang -enable-globals -d godot_4_7 test .
 ```
 
 ## 6. Headless Godot smoke tests
 
 ```powershell
-$g = 'C:\path\to\Godot_v4.7.2-stable_win64_console.exe'
+$g = '<path-to-godot-console-executable>'
 & $g --headless --path test/godot_project --script res://smoke.gd
 & $g --headless --path test/godot_project --script res://smoke_native.gd
 ```

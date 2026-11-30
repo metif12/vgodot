@@ -1,23 +1,39 @@
 name: 'vgodot next'
 
-# Narrow companion to ci.yml: only the new CLI, the comptime drift guard and
-# the headless Godot integration skeleton. It deliberately does not repeat the
-# build/vet/license jobs from ci.yml.
+# Narrow companion to ci.yml: the verified full suite, the regeneration no-op
+# guard, an advisory -ownership run and the headless Godot integration job.
+# It deliberately does not repeat the build/vet/license jobs from ci.yml.
 
 on:
   push:
     branches: [develop]
     paths:
+      - '**.v'
+      - '**.vsh'
+      - '**/v.mod'
+      - 'build.lock'
       - 'cmd/vgodot/**'
       - 'spikes/**'
+      - 'generator/**'
+      - 'extension/**'
       - 'test/godot_project/**'
+      - 'docs/TESTING.md'
+      - 'docs/RELEASING.md'
       - '.github/actions/**'
       - '.github/workflows/vgodot-next.yml'
   pull_request:
     paths:
+      - '**.v'
+      - '**.vsh'
+      - '**/v.mod'
+      - 'build.lock'
       - 'cmd/vgodot/**'
       - 'spikes/**'
+      - 'generator/**'
+      - 'extension/**'
       - 'test/godot_project/**'
+      - 'docs/TESTING.md'
+      - 'docs/RELEASING.md'
       - '.github/actions/**'
       - '.github/workflows/vgodot-next.yml'
   workflow_dispatch:
@@ -29,6 +45,10 @@ concurrency:
   group: vgodot-next-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Keep in sync with V_COMMIT in build.lock.
+  V_COMMIT: fda4e4b9d64ccd9e848a78f971f7bf5f99d7ac34
+
 jobs:
   checks:
     name: Check ${{ matrix.os }}
@@ -37,22 +57,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # Only Ubuntu has a pinned V toolchain bootstrap today (Phase 4).
+        os: [ubuntu-latest]
     steps:
       - uses: actions/checkout@v6
 
-      # The pinned setup-v composite action is bash/make based, so it is only
-      # usable on Ubuntu today. Full Windows/macOS support is Phase 4 per
-      # ROADMAP.md; the other matrix legs still prove the workflow is valid.
-      - name: Setup V (Ubuntu only)
-        if: runner.os == 'Linux'
-        uses: ./.github/actions/setup-v
+      - uses: ./.github/actions/setup-v
         with:
-          v-commit: fda4e4b
+          v-commit: ${{ env.V_COMMIT }}
 
       - name: Collect changed V files
         id: changed
-        if: runner.os == 'Linux'
         shell: bash
         run: |
           set -e
@@ -65,36 +80,128 @@ jobs:
             fi
             range="$base..HEAD"
           fi
-          git diff --name-only --diff-filter=ACMR "$range" -- '*.v' '*.vsh' > changed-v-files.txt
+          git diff --name-only --diff-filter=ACMR "$range" -- '*.v' '*.vsh' \
+            > changed-v-files.txt
           echo "count=$(wc -l < changed-v-files.txt)" >> "$GITHUB_OUTPUT"
 
       - name: V fmt -verify on changed files
-        if: runner.os == 'Linux' && steps.changed.outputs.count != '0'
+        if: steps.changed.outputs.count != '0'
         shell: bash
         run: xargs -r -a changed-v-files.txt v fmt -verify
 
       # Guard against compiler drift: the numeric codes documented in
       # spikes/README.md must stay stable on the pinned V commit.
       - name: Comptime spike guard
-        if: runner.os == 'Linux'
         shell: bash
         run: v run spikes/comptime_args/main.v
 
-      # Phase 3 adds class registration, signals and properties. Until then
-      # there is no V extension for Godot to load, so this stays disabled.
-      - name: Load generated extension in headless Godot (Phase 3)
+      # Phase 3 verified native classes in Godot 4.7.2, but loading the
+      # generated extension from a cold editor is still deferred to Phase 4.
+      - name: Load generated extension in headless Godot (deferred)
         if: false
         shell: bash
         run: godot --headless --path test/godot_project --quit
 
-      - name: Cross-platform placeholder (Phase 4)
-        if: runner.os != 'Linux'
+  platform-placeholders:
+    name: Placeholder ${{ matrix.os }} (no checks, Phase 4)
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    steps:
+      # The pinned setup-v action is bash/make based and Ubuntu-only. These
+      # legs are explicit placeholders, not evidence that the code works.
+      - name: Document the missing toolchain
         shell: bash
-        run: echo "V toolchain bootstrap for ${{ runner.os }} lands in Phase 4 (ROADMAP.md)."
+        run: |
+          echo "::notice::No V/Godot bootstrap for ${{ runner.os }} yet."
+          echo "Placeholder only: no tests, builds or checks run on this leg."
+
+  full-suite:
+    name: Full suite (Godot 4.7.2 dump)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: ./.github/actions/setup-v
+        with:
+          v-commit: ${{ env.V_COMMIT }}
+
+      # build.lock pins the API dumps to 4.7.2. Generated extension/_*.v files
+      # are git-ignored, so they must be produced in the worker before tests.
+      - uses: ./.github/actions/setup-godot
+        with:
+          godot-version: '4.7.2'
+
+      - name: Dump extension API and GDExtension interface
+        shell: bash
+        run: |
+          set -e
+          godot --headless --quit --dump-extension-api-with-docs
+          godot --headless --quit --dump-gdextension-interface-json
+          test -s extension_api.json
+          test -s gdextension_interface.json
+
+      - name: Generate bindings
+        shell: bash
+        run: |
+          set -e
+          v run generator/gen_api.vsh
+          v run generator/gen_interface.vsh
+
+      - name: Regeneration is a no-op for tracked files
+        shell: bash
+        run: git diff --exit-code -- extension/
+
+      # Exact locally verified invocation: VJOBS=2, the 4.7.2 dump path and
+      # clang. On Windows the same call is `$env:VJOBS='2'; v ... test .`.
+      - name: Unit tests (26/26 expected)
+        shell: bash
+        env:
+          VJOBS: '2'
+          GODOT_EXTENSION_API: ${{ github.workspace }}/extension_api.json
+        run: v -cc clang -enable-globals -d godot_4_7 test .
+
+  ownership:
+    name: Ownership check (advisory, non-blocking)
+    needs: full-suite
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: ./.github/actions/setup-v
+        with:
+          v-commit: ${{ env.V_COMMIT }}
+
+      - uses: ./.github/actions/setup-godot
+        with:
+          godot-version: '4.7.2'
+
+      - name: Dump extension API and generate bindings
+        shell: bash
+        run: |
+          set -e
+          godot --headless --quit --dump-extension-api-with-docs
+          v run generator/gen_api.vsh
+          v run generator/gen_interface.vsh
+
+      # Advisory for the binding core; -ownership is not part of the verified
+      # gate yet. A failure here must not block a release.
+      - name: Binding core with -ownership
+        shell: bash
+        env:
+          VJOBS: '2'
+          GODOT_EXTENSION_API: ${{ github.workspace }}/extension_api.json
+        run: v -ownership -cc clang -enable-globals -d godot_4_7 test .
 
   godot-integration:
     name: Godot ${{ matrix.godot }} headless integration
-    needs: checks
+    needs: [checks, full-suite]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -107,16 +214,7 @@ jobs:
       - name: Setup V
         uses: ./.github/actions/setup-v
         with:
-          v-commit: fda4e4b
-
-      - name: Build host library with clang
-        shell: bash
-        run: |
-          set -e
-          mkdir -p test/godot_project/lib
-          v -cc clang -shared -enable-globals -d godot_4_7 \
-            -o test/godot_project/lib/libvgodot.so .
-          test -s test/godot_project/lib/libvgodot.so
+          v-commit: ${{ env.V_COMMIT }}
 
       - name: Setup Godot ${{ matrix.godot }}
         uses: ./.github/actions/setup-godot
@@ -130,6 +228,16 @@ jobs:
           godot --headless --quit --dump-extension-api-with-docs
           test -s extension_api.json
           echo "extension_api.json is $(wc -c < extension_api.json) bytes"
+
+      - name: Generate bindings and build host library with clang
+        shell: bash
+        run: |
+          set -e
+          v run generator/gen_api.vsh
+          mkdir -p test/godot_project/lib
+          v -cc clang -shared -enable-globals -d godot_4_7 \
+            -o test/godot_project/lib/libvgodot.so .
+          test -s test/godot_project/lib/libvgodot.so
 
       - name: Headless test project exits successfully (with log)
         shell: bash

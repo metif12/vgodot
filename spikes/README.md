@@ -7,8 +7,8 @@ Reproducible experiments that answer design questions before implementation.
 Compilers used:
 
 ```powershell
-& 'D:\MyProjects\v-wt-vgodot\v-fda.exe' run spikes\comptime_args\main.v
-& 'D:\MyProjects\v-wt-vgodot\v-fda.exe' run spikes\comptime_args\args_if.v
+$v run spikes/comptime_args/main.v
+$v run spikes/comptime_args/args_if.v
 ```
 
 Both V 0.5.2 release (`29ca0f2`) and the upstream-pinned commit (`fda4e4b`) were checked; results are the same.
