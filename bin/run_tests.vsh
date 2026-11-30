@@ -37,9 +37,10 @@ const focused = [
 ]
 
 fn usage() {
-	println('usage: v run bin/run_tests.vsh [focused|all]')
+	println('usage: v run bin/run_tests.vsh [focused|all|one:<test.v>]')
 	println('  focused - 14 tests covering all subsystems (default)')
 	println('  all     - full module suite')
+	println('  one:    - a single test file, e.g. one:reflect/version_test.v')
 	println('Environment: VEXE=<v executable>, VREPO=<repository root>')
 }
 
@@ -55,7 +56,12 @@ fn repository() string {
 
 fn main() {
 	mode := if os.args.len > 1 { os.args[1] } else { 'focused' }
-	if mode != 'focused' && mode != 'all' {
+	is_one := mode.starts_with('one:')
+	if mode != 'focused' && mode != 'all' && !is_one {
+		usage()
+		exit(1)
+	}
+	if is_one && mode.len <= 4 {
 		usage()
 		exit(1)
 	}
@@ -66,20 +72,26 @@ fn main() {
 	}
 	// One job at a time keeps peak memory low on every platform. There is no
 	// OS-specific watchdog; sequential compilation is the portable cap.
-	os.setenv('VJOBS', '1')
-	os.setenv('GODOT_EXTENSION_API', os.join_path(repo, 'extension_api.json'))
+	os.setenv('VJOBS', '1', true)
+	os.setenv('GODOT_EXTENSION_API', os.join_path(repo, 'extension_api.json'), true)
 
-	prefix := [compiler(), '-cc', 'clang', '-enable-globals', '-d', 'godot_4_7']
+	mut prefix := [compiler(), '-cc', 'clang', '-enable-globals', '-d', 'godot_4_7']
 	mut failed := 0
 	if mode == 'all' {
-		code := os.system_args(prefix + ['test', '.'])
+		mut args := prefix.clone()
+		args << 'test'
+		args << '.'
+		code := os.system_args(args)
 		if code != 0 {
 			failed++
 		}
 		println('full suite exit=${code}')
 	} else {
-		for test in focused {
-			code := os.system_args(prefix + [test])
+		selected := if is_one { [mode[4..]] } else { focused }
+		for test in selected {
+			mut args := prefix.clone()
+			args << test
+			code := os.system_args(args)
 			if code != 0 {
 				failed++
 				println('FAIL ${test} exit=${code}')

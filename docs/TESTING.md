@@ -54,8 +54,9 @@ the generators below before `test .` (CI does this in the same job).
 One cross-platform V script replaces the old shell/PowerShell helpers:
 
 ```powershell
-v run bin/run_tests.vsh focused   # 14 tests covering all subsystems
-v run bin/run_tests.vsh all       # full module suite
+v run bin/run_tests.vsh focused              # 14 tests covering all subsystems
+v run bin/run_tests.vsh all                  # full module suite
+v run bin/run_tests.vsh one:reflect/ffi_test.v # single test
 ```
 
 It sets `VJOBS=1` and `GODOT_EXTENSION_API` for the child compiler, then runs
