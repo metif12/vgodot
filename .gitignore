@@ -10,6 +10,7 @@ godot_v.log
 extension/_*.v
 *.exe
 *.exe~
+*.manifest
 *.so
 *.dylib
 *.dll
