@@ -2,51 +2,88 @@
 
 V bindings for Godot 4.5+, forked from [asyncbtd/godot-v](https://github.com/asyncbtd/godot-v).
 
-**Status: Phase 3 (pre-alpha). 26/26 tests pass; native class registration plus virtual dispatch verified in Godot 4.7.2 runtime, and a cold editor start exits 0. Still not production-ready.**
+**Status: pre-alpha.** The pinned toolchain passes 26/26 tests, a Godot 4.7.2
+cold editor start exits 0, and native classes can be instantiated from GDScript.
+Not production-ready. See [Known issues](#known-issues).
 
-## خلاصه
+## What it is
 
-پشتیبانی V در Godot رسمی نیست، ولی از طریق GDExtension قابل پیادهسازی است. این پروژه دو حالت را در یک ماژول واحد فراهم میکند:
+Godot does not officially support V. This project uses GDExtension to provide
+two ways to write game logic in V:
 
-1. **Script language** — فایل `.v` مثل GDScript به نود وصل میشود (از upstream به ارث رسیده).
-2. **Native class API** — کلاس V در ClassDB ثبت میشود و از GDScript قابل فراخوانی است (جدید، در دست ساخت).
+1. **Script language** - `.v` files attach to nodes, like GDScript. Inherited
+   from upstream.
+2. **Native class API** - a V struct is registered in ClassDB and can be
+   instantiated and called from GDScript.
 
-## What you get
+Both consume one compile-time plan (`unify/plan.v`) in the script backend. The
+native backend currently uses a stable, verified registration path; see
+[issue #9](https://github.com/metif12/vgodot/issues/9) for why.
 
-- `bridge/` — the GDExtension `ScriptLanguage`, editor reload hooks, resource loader/saver, crash logging and GC-thread safety, inherited from upstream.
-- `extension/interface.v` — generated C interface types from `gdextension_interface.json`.
-- `guest/` — Variant conversion, dispatch, metadata and typed-array helpers.
-- `classapi/` (new) — native class registration, virtual methods, signals and exported properties.
-- `unify/` (new) — one set of V attributes consumed by both usage modes.
-- `reflect/` (new) — compact method/hash table with typed, dynamic and vararg call paths.
-- `safety/` (new) — `GodotRef[T]`, `Temp[T]`, validity guards and structured errors.
-- `migrate/` (new) — versioned script state with an optional `migrate()` hook.
-- `build.lock` — pinned V commit, Godot versions and generated-file hashes.
-- `cmd/vgodot` — project scaffolder (`v run cmd/vgodot init my-game`).
+## Documentation
 
-## Design
+| Document | Contents |
+|---|---|
+| [Setup guide](docs/SETUP.md) | toolchain install, API dump, build, headless tests |
+| [API reference](docs/API.md) | public functions and types by module |
+| [Goals and non-goals](GOALS.md) | mission, success criteria |
+| [Roadmap](ROADMAP.md) | phases, verified findings, remaining work |
+| [Design notes](docs/DESIGN.md) | architecture decisions and fallbacks |
+| [Testing](docs/TESTING.md) | exact local and CI commands |
+| [Releasing](docs/RELEASING.md) | versioning and release procedure |
+| [Debugger spike](docs/DEBUGGER.md) | what Godot debug hooks can support |
+| [Comptime spikes](spikes/README.md) | verified V 0.5.2 reflection facts |
 
-The design goes beyond copying upstream. See [docs/DESIGN.md](docs/DESIGN.md) for the original ideas, their motivation, and the fallbacks if an idea turns out not to be implementable. Goals and non-goals are in [GOALS.md](GOALS.md); the phased plan is in [ROADMAP.md](ROADMAP.md).
+## Quick start
+
+```powershell
+# 1. Install V at the pinned commit and a Godot 4.5+ editor.
+#    See docs/SETUP.md for exact steps.
+
+# 2. Scaffold a project.
+v run cmd/vgodot init my-game
+cd my-game
+
+# 3. Build the host library with clang.
+v run bin/build.vsh
+```
+
+Two libraries are planned: `libvgodot` (script language host) and a
+native-class library. The headless demo under `test/godot_project` shows both.
+
+## Repository layout
+
+- `bridge/` - ScriptLanguage, editor hooks, crash logging, GC-thread safety.
+- `extension/` - generated Godot class bindings and the C interface.
+- `guest/` - Variant conversion, dispatch, metadata, typed arrays.
+- `runtime/` - interface loader and shared wrappers.
+- `unify/` - one compile-time plan for attributes, fields and methods.
+- `reflect/` - compact method/hash tables and typed/dynamic/vararg calls.
+- `classapi/` - native class registration, virtual dispatch, lifetime.
+- `safety/` - `GodotRef`, temporary handles, validity guards.
+- `migrate/` - versioned state and `migrate()` hooks.
+- `cmd/vgodot` - project scaffolder.
 
 ## Baseline
 
 | Item | Pinned value |
 |---|---|
 | Upstream commit | `50dadaa0110d3f62ebf39536f6f12d8ea0dbe140` |
-| V | 0.5.2 (`fda4e4b` in upstream CI) |
-| Godot | 4.5, 4.6, 4.7 (matrix) |
+| V | 0.5.2 (`fda4e4b` in CI) |
+| Godot | 4.5, 4.6, 4.7 (hash tables from real dumps) |
+| Tested engine | Godot 4.7.2-stable win64 |
 
-## Quick start (planned, not available yet)
+## Known issues
 
-```bash
-v install metif12.vgodot
-v run cmd/vgodot init my-game
-cd my-game
-v run bin/build.vsh
-```
-
-`bin/build.vsh` currently builds the host library (`lib/libvgodot.dll` on Windows, `.so` elsewhere) with clang and `-d godot_4_7`. The native-class library is added in Phase 3. Each library gets its own `.gdextension` file.
+- Registering new exported properties or signals on a native class crashes
+  Godot 4.7.2; those registration files were reverted to the stable version.
+  Tracked in [issue #9](https://github.com/metif12/vgodot/issues/9).
+- Windows/macOS CI legs are documented placeholders.
+- Breakpoint debugging needs guest-side instrumentation; see
+  [debugger spike](docs/DEBUGGER.md).
 
 ## License
 
-Apache-2.0. This project contains software developed by Ross Hadden ([gdext-v](https://github.com/rawsp33d/gdext-v), MIT) via upstream. See [LICENSE](LICENSE) and [NOTICE](NOTICE). Keep both files and license headers intact in any fork.
+Apache-2.0. This project contains software developed by Ross Hadden
+([gdext-v](https://github.com/rawsp33d/gdext-v), MIT) via upstream. Keep
+[LICENSE](LICENSE), [NOTICE](NOTICE) and license headers intact in any fork.
