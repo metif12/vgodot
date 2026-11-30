@@ -14,8 +14,13 @@ extension/_*.v
 *.dylib
 *.dll
 bin/
+!/bin/
+!/bin/*.vsh
+!/bin/*.ps1
 !test/godot_project/bin/
 !test/godot_project/bin/build_and_copy.vsh
+!test/godot_project/bin/build_demo.vsh
+!test/godot_project/bin/build_inspector.vsh
 
 ### VS Code ###
 .vscode/
